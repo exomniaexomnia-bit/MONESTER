@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_parts.html" import ad %}
+{% block title %}{{ v['title'] }} - FreeReel{% endblock %}
+{% block content %}
+<div class="watch">
+  <div>
+    <div class="player" id="pl" data-yt="{{ v['yt'] }}">
+      <div class="preroll">
+        <small>ADVERTISEMENT</small>
+        <div>Your video starts soon</div>
+        <div id="cd">Skip in 5</div>
+        <button class="btn g" id="skip" disabled>Skip ad &raquo;</button>
+      </div>
+    </div>
+    <h2>{{ v['title'] }}</h2>
+    <p class="meta">{{ v['genre'] }} &middot; {{ v['year'] }} &middot; Credit: {{ v['credit'] }}</p>
+    {{ ad() }}
+  </div>
+  <aside class="side">
+    <h3>More to watch</h3>
+    {% for m in more %}
+    <a href="{{ url_for('watch', vid=m['id']) }}">
+      <img src="https://img.youtube.com/vi/{{ m['yt'] }}/hqdefault.jpg" alt="">
+      <div><b>{{ m['title'] }}</b><br><small>{{ m['genre'] }}</small></div>
+    </a>
+    {% endfor %}
+    {{ ad() }}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='watch.js') }}"></script>{% endblock %}

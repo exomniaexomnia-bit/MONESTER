@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap">
+  <h2>Pending</h2>
+  {% for r in rows %}
+  <p><b>{{ r['title'] }}</b> ({{ r['credit'] }}) -
+    <a href="{{ url_for('admin_act', act='ok', vid=r['id'], key=key) }}">Approve</a> |
+    <a href="{{ url_for('admin_act', act='no', vid=r['id'], key=key) }}">Reject</a></p>
+  {% else %}Kichu nei{% endfor %}
+</div>
+{% endblock %}

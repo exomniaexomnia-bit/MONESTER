@@ -1,0 +1,10 @@
+{% macro card(r) %}
+<a class="card" href="{{ url_for('watch', vid=r['id']) }}">
+  <img src="https://img.youtube.com/vi/{{ r['yt'] }}/hqdefault.jpg" loading="lazy" alt="">
+  <div><b>{{ r['title'] }}</b><br><small>{{ r['genre'] }} &middot; {{ r['year'] }}</small></div>
+</a>
+{% endmacro %}
+
+{% macro ad() %}
+<div class="ad">Ad space - paste your AdSense / ad-network banner code here</div>
+{% endmacro %}
