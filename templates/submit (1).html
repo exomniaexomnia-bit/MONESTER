@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap form">
+  <h2>Creator submission</h2>
+  <p class="meta">Shudhu nijer banano ba permission-wala video submit koro (YouTube link, embed allowed).</p>
+  <form method="post">
+    <input name="title" placeholder="Title" required>
+    <input name="genre" placeholder="Genre (Short Film, Web Series...)" required>
+    <input name="lang" list="langs" placeholder="Language (Bengali, Hindi, English...)" required>
+    <datalist id="langs">{% for l in langs %}<option value="{{ l }}">{% endfor %}</datalist>
+    <input name="year" placeholder="Year" required>
+    <input name="yt" placeholder="YouTube link" required>
+    <input name="credit" placeholder="Creator name / license" required>
+    <label><input type="checkbox" name="rights"> Ami confirm korchi ei video-r rights amar ache</label>
+    <button class="btn">Submit</button>
+  </form>
+</div>
+{% endblock %}
