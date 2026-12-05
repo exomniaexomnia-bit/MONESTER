@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}FreeReel - Free legal movies &amp; series{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav>
+  <a class="logo" href="{{ url_for('home') }}">FreeReel</a>
+  <a href="{{ url_for('home') }}">Home</a>
+  <a href="{{ url_for('submit') }}">Upload</a>
+  <span class="sp"></span>
+  <form action="{{ url_for('home') }}"><input name="q" placeholder="Search titles..." value="{{ q or '' }}"></form>
+</nav>
+{% block content %}{% endblock %}
+<footer>FreeReel streams only public domain, Creative Commons and creator-approved content.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>
