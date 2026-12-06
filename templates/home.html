@@ -6,6 +6,12 @@
   <div><b>{{ x['title'] }}</b><br><small>{{ x['credit'] }}</small></div>
 </a>
 {% endmacro %}
+{% macro arc_card(x) %}
+<a class="card" href="{{ url_for('archive', ident=x['id']) }}">
+  <img src="https://archive.org/services/img/{{ x['id'] }}" loading="lazy" alt="">
+  <div><b>{{ x['title'] }}</b><br><small>{{ x['credit'] }}</small></div>
+</a>
+{% endmacro %}
 {% block content %}
 {% if results is not none %}
   <div class="chips" style="margin-top:16px">
@@ -19,7 +25,26 @@
     <div class="scroll">{% for x in external %}{{ ext_card(x) }}{% endfor %}</div>
   </section>
   {% endif %}
-  {% if not results and not external %}<div class="wrap"><p>Kichu pawa jayni.</p></div>{% endif %}
+  {% if archive %}
+  <section class="row"><h3>Public domain &amp; Creative Commons (Internet Archive)</h3>
+    <div class="scroll">{% for x in archive %}{{ arc_card(x) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+  {% if where %}
+  <section class="row"><h3>Free on other platforms (opens their site or app)</h3>
+    {% for w in where %}
+    <p style="margin:12px 0 2px"><b>{{ w['title'] }}</b> <small>{{ w['year'] }}</small></p>
+    <div class="chips" style="padding:0;margin:4px 0 10px">
+      {% for s in w['sources'] %}
+        {% if s['url'] %}<a href="{{ s['url'] }}" target="_blank" rel="noopener nofollow">{{ s['name'] }} &#8599;</a>
+        {% else %}<a>{{ s['name'] }}</a>{% endif %}
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <p class="meta"><small>Availability data by <a href="https://www.watchmode.com" target="_blank" rel="noopener">Watchmode.com</a>. These videos play on the platform itself, not on FreeReel.</small></p>
+  </section>
+  {% endif %}
+  {% if not results and not external and not archive and not where %}<div class="wrap"><p>Kichu pawa jayni.</p></div>{% endif %}
 {% elif not rows %}
   <div class="wrap"><p>Ekhono kono video nei.</p></div>
 {% else %}
