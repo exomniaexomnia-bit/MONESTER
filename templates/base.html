@@ -8,8 +8,9 @@
 </head>
 <body>
 <nav>
-  <a class="logo" href="{{ url_for('home') }}">Monster</a>
+  <a class="logo" href="{{ url_for('home') }}">FreeReel</a>
   <a href="{{ url_for('home') }}">Home</a>
+  <a href="{{ url_for('platforms') }}">Free platforms</a>
   <a href="{{ url_for('submit') }}">Upload</a>
   <span class="sp"></span>
   <form action="{{ url_for('home') }}"><input name="q" placeholder="Search titles..." value="{{ q or '' }}"></form>
