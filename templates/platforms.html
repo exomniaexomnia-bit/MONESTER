@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Free platforms - FreeReel{% endblock %}
+{% block content %}
+<div class="wrap">
+  <h2>Free movie platforms</h2>
+  <p class="meta">These open on the platform's own site or app. Their videos play there, not on FreeReel.
+  Free catalogues change, and some titles may need a login.</p>
+</div>
+<div class="grid">
+  {% for name, url, note in platforms %}
+  <a class="card" href="{{ url }}" target="_blank" rel="noopener nofollow">
+    <div><b>{{ name }} &#8599;</b><br><small>{{ note }}</small></div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
