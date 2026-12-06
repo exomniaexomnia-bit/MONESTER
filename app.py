@@ -16,6 +16,10 @@ ADMIN_KEY = os.environ.get("ADMIN_KEY", "change-me")   # set ADMIN_KEY env var w
 YT_API_KEY = os.environ.get("YT_API_KEY", "")          # YouTube Data API v3 key (env var)
 YT_ID = re.compile(r"(?:v=|youtu\.be/|embed/)([A-Za-z0-9_-]{11})")
 YT_OK = re.compile(r"[A-Za-z0-9_-]{11}")
+AR_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")   # Internet Archive identifiers
+LANG_CODES = {"Bengali": "ben", "Hindi": "hin"}
+WATCHMODE_KEY = os.environ.get("WATCHMODE_KEY", "")              # optional: "free on other platforms" (links only)
+WATCHMODE_REGION = os.environ.get("WATCHMODE_REGION", "IN")
 LANGS = ["Bengali", "Hindi", "English", "Other"]
 
 # Search and /play work ONLY for videos from these channels. Add a channel ID (starts with UC...)
@@ -59,9 +63,7 @@ def init():
 # ---- YouTube Data API (cached for 1 hour to save the free daily quota) ----
 _cache = {}
 
-def yt_api(path, **params):
-    params["key"] = YT_API_KEY
-    url = f"https://www.googleapis.com/youtube/v3/{path}?{urlencode(params)}"
+def fetch_json(url):
     hit = _cache.get(url)
     if hit and time.time() - hit[0] < 3600:
         return hit[1]
@@ -71,6 +73,44 @@ def yt_api(path, **params):
         _cache.clear()
     _cache[url] = (time.time(), data)
     return data
+
+def yt_api(path, **params):
+    params["key"] = YT_API_KEY
+    return fetch_json(f"https://www.googleapis.com/youtube/v3/{path}?{urlencode(params)}")
+
+# ---- Internet Archive: only items whose uploader marked a Creative Commons / public-domain license ----
+def first(x):
+    return x[0] if isinstance(x, list) and x else x
+
+def license_ok(url):
+    """CC or public domain, and NOT a non-commercial license (this site shows ads)."""
+    return isinstance(url, str) and "creativecommons.org" in url and "-nc" not in url
+
+def license_label(url):
+    m = re.search(r"/licenses/([a-z-]+)/([0-9.]+)", url)
+    return f"CC {m.group(1).upper()} {m.group(2)}" if m else "Public domain"
+
+def archive_search(q, lang):
+    q = re.sub(r'[+\-&|!(){}\[\]^"~*?:\\/]', " ", q).strip()   # strip search-syntax characters
+    if not q:
+        return []
+    query = f"title:({q}) AND mediatype:movies AND licenseurl:(*creativecommons.org*)"
+    if lang in LANG_CODES:
+        query += f" AND language:({lang} OR {LANG_CODES[lang]})"
+    url = "https://archive.org/advancedsearch.php?" + urlencode([
+        ("q", query), ("fl[]", "identifier"), ("fl[]", "title"), ("fl[]", "licenseurl"),
+        ("rows", "24"), ("output", "json"), ("sort[]", "downloads desc")])
+    try:
+        docs = fetch_json(url)["response"]["docs"]
+    except Exception:
+        return []
+    out = []
+    for d in docs:
+        lic, ident = first(d.get("licenseurl")), d.get("identifier", "")
+        if license_ok(lic) and AR_OK.fullmatch(ident):
+            out.append({"id": ident, "title": str(first(d.get("title")) or ident),
+                        "credit": "Internet Archive - " + license_label(lic)})
+    return out[:12]
 
 def allowed_channels(lang=""):
     return [c for l, ids in OFFICIAL_CHANNELS.items() if not lang or l == lang for c in ids]
@@ -93,6 +133,36 @@ def official_search(q, lang):
                             "credit": unescape(it["snippet"]["channelTitle"])})
     return out
 
+def wm(path, **params):
+    params["apiKey"] = WATCHMODE_KEY
+    return fetch_json(f"https://api.watchmode.com/v1/{path}?{urlencode(params)}")
+
+def free_sources(q):
+    """Titles that have a FREE (ad-supported) option on other platforms. We only link out, never play them."""
+    if not (WATCHMODE_KEY and q):
+        return []
+    try:
+        titles = wm("search/", search_field="name", search_value=q).get("title_results", [])[:5]
+    except Exception:
+        return []
+    out = []
+    for t in titles:
+        try:
+            srcs = wm(f"title/{t['id']}/sources/", regions=WATCHMODE_REGION)
+        except Exception:
+            continue
+        if not isinstance(srcs, list):
+            continue
+        seen, free = set(), []
+        for s in srcs:
+            if s.get("type") == "free" and s.get("name") and s["name"] not in seen:
+                seen.add(s["name"])
+                url = s.get("web_url") or ""
+                free.append({"name": s["name"], "url": url if url.startswith(("https://", "http://")) else ""})
+        if free:
+            out.append({"title": t.get("name", ""), "year": t.get("year") or "", "sources": free})
+    return out
+
 @app.route("/")
 def home():
     q = request.args.get("q", "").strip()
@@ -108,7 +178,10 @@ def home():
             sql += " AND lang=?"; args.append(lang)
         rows = db().execute(sql + " ORDER BY views DESC", args).fetchall()
         external = official_search(q, lang) if q else []
-        return render_template("home.html", q=q, results=rows, external=external, langs=LANGS)
+        archive_items = archive_search(q, lang) if q else []
+        where = free_sources(q) if q else []
+        return render_template("home.html", q=q, results=rows, external=external,
+                               archive=archive_items, where=where, langs=LANGS)
     rows = db().execute("SELECT * FROM videos WHERE approved=1 ORDER BY views DESC, id DESC").fetchall()
     genres = sorted({r["genre"] for r in rows})
     return render_template("home.html", q=q, results=None, rows=rows, genres=genres, langs=LANGS)
@@ -141,6 +214,25 @@ def play(yt):
     sn = items[0]["snippet"]
     v = {"title": unescape(sn["title"]), "genre": "Official channel", "year": sn["publishedAt"][:4],
          "credit": unescape(sn["channelTitle"]), "yt": yt}
+    return render_template("watch.html", v=v, more=more_videos())
+
+@app.route("/archive/<ident>")
+def archive(ident):
+    """Plays an Internet Archive item, only if its license is CC / public domain (re-checked here)."""
+    if not AR_OK.fullmatch(ident):
+        abort(404)
+    try:
+        data = fetch_json(f"https://archive.org/metadata/{ident}/metadata")
+    except Exception:
+        abort(404)
+    meta = data.get("result") or data.get("metadata") or {}
+    lic = first(meta.get("licenseurl"))
+    if meta.get("mediatype") != "movies" or not license_ok(lic):
+        abort(404)
+    year = str(first(meta.get("year")) or first(meta.get("date")) or "")[:4]
+    v = {"title": str(first(meta.get("title")) or ident), "genre": "Public domain / CC", "year": year,
+         "credit": "Internet Archive - " + license_label(lic),
+         "src": f"https://archive.org/embed/{ident}", "page": f"https://archive.org/details/{ident}"}
     return render_template("watch.html", v=v, more=more_videos())
 
 @app.route("/submit", methods=["GET", "POST"])
