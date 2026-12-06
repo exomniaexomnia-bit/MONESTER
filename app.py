@@ -20,6 +20,19 @@ AR_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")   # Internet Archive iden
 LANG_CODES = {"Bengali": "ben", "Hindi": "hin"}
 WATCHMODE_KEY = os.environ.get("WATCHMODE_KEY", "")              # optional: "free on other platforms" (links only)
 WATCHMODE_REGION = os.environ.get("WATCHMODE_REGION", "IN")
+
+# Free platforms we only LINK to (their videos play on their own site/app, never on FreeReel).
+# Check each link once; free catalogues change over time.
+PLATFORMS = [
+    ("Amazon MX Player", "https://www.mxplayer.in", "Free with ads. Hindi, Bengali and dubbed South Indian movies, web series."),
+    ("YouTube (official movie channels)", "https://www.youtube.com", "Free with ads. Full movies on the official channels of producers and distributors."),
+    ("WAVES (Prasar Bharati)", "https://wavespb.com", "Most content is free. Old films, Doordarshan shows, regional content."),
+    ("ZEE5", "https://www.zee5.com", "Some movies are free with ads. Bengali, Hindi and other languages."),
+    ("ShemarooMe", "https://www.shemaroome.com", "Some classic Bollywood and regional movies are free."),
+    ("Sony LIV", "https://www.sonyliv.com", "A limited set of free shows and movies."),
+    ("aha", "https://www.aha.video", "Some Telugu and Tamil movies are free."),
+    ("Internet Archive", "https://archive.org", "Free public-domain and Creative Commons films (also searchable on FreeReel)."),
+]
 LANGS = ["Bengali", "Hindi", "English", "Other"]
 
 # Search and /play work ONLY for videos from these channels. Add a channel ID (starts with UC...)
@@ -234,6 +247,10 @@ def archive(ident):
          "credit": "Internet Archive - " + license_label(lic),
          "src": f"https://archive.org/embed/{ident}", "page": f"https://archive.org/details/{ident}"}
     return render_template("watch.html", v=v, more=more_videos())
+
+@app.route("/platforms")
+def platforms():
+    return render_template("platforms.html", platforms=PLATFORMS)
 
 @app.route("/submit", methods=["GET", "POST"])
 def submit():
